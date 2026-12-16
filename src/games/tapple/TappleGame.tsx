@@ -5,7 +5,7 @@ import { useCountdown } from '../../shared/useCountdown';
 import { LETTERS, PROMPTS } from './data';
 import Wheel from './Wheel';
 
-type Duration = 30 | 60;
+type Duration = 10 | 30 | 60;
 
 function shuffledPromptOrder(): number[] {
   const order = PROMPTS.map((_, i) => i);
@@ -19,7 +19,7 @@ function shuffledPromptOrder(): number[] {
 export default function TappleGame({ onExit }: GameProps) {
   const [used, setUsed] = useState<string[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
-  const [duration, setDuration] = useState<Duration>(60);
+  const [duration, setDuration] = useState<Duration>(10);
   const [soundOn, setSoundOn] = useState(true);
   const [order] = useState(shuffledPromptOrder);
   const [promptPos, setPromptPos] = useState(0);
@@ -220,15 +220,16 @@ export default function TappleGame({ onExit }: GameProps) {
               🎲 Pick letter
             </button>
             <div className="flex rounded-full bg-slate-800 p-1">
-              {([30, 60] as const).map((s) => (
+              {([10, 30, 60] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => changeDuration(s)}
+                  aria-label={`Set timer to ${s} seconds`}
                   className={`flex-1 rounded-full text-sm font-medium transition ${
                     duration === s ? 'bg-sky-200 text-slate-900' : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  {s}s timer
+                  {s}s
                 </button>
               ))}
             </div>
