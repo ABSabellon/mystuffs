@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { GameProps } from '../types';
 import { useAudio } from '../../shared/useAudio';
 import { useCountdown } from '../../shared/useCountdown';
@@ -7,13 +7,9 @@ import Wheel from './Wheel';
 
 type Duration = 10 | 20 | 30 | 60;
 
-function shuffledPromptOrder(): number[] {
-  const order = PROMPTS.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order;
+function randomPrompt(prompts: readonly string[], excluding?: string): string {
+  const choices = prompts.filter((prompt) => prompt !== excluding);
+  return choices[Math.floor(Math.random() * choices.length)] ?? prompts[0] ?? '';
 }
 
 export default function TappleGame({ onExit }: GameProps) {
@@ -21,8 +17,9 @@ export default function TappleGame({ onExit }: GameProps) {
   const [current, setCurrent] = useState<string | null>(null);
   const [duration, setDuration] = useState<Duration>(10);
   const [soundOn, setSoundOn] = useState(true);
-  const [order] = useState(shuffledPromptOrder);
-  const [promptPos, setPromptPos] = useState(0);
+  const [prompt, setPrompt] = useState(() => randomPrompt(PROMPTS));
+  const [isCustomPrompt, setIsCustomPrompt] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -77,14 +74,25 @@ export default function TappleGame({ onExit }: GameProps) {
 
   const nextPrompt = () => {
     play(600, 'sine', 0.08);
-    setPromptPos((p) => (p + 1) % order.length);
+    setIsCustomPrompt(false);
+    setPrompt((current) => randomPrompt(PROMPTS, current));
   };
 
   const newRound = () => {
     setUsed([]);
     setCurrent(null);
     timer.reset(duration);
-    setPromptPos((p) => (p + 1) % order.length);
+    setIsCustomPrompt(false);
+    setPrompt((current) => randomPrompt(PROMPTS, current));
+  };
+
+  const addCustomPrompt = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = customPrompt.trim();
+    if (!value) return;
+    setIsCustomPrompt(true);
+    setPrompt(value);
+    setCustomPrompt('');
   };
 
   const toggleFullscreen = async () => {
@@ -100,6 +108,14 @@ export default function TappleGame({ onExit }: GameProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         toggleTimer();
@@ -132,7 +148,7 @@ export default function TappleGame({ onExit }: GameProps) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between gap-3 px-4 pt-3 lg:px-6 lg:pt-4">
           <p className="min-w-0 text-xl font-bold leading-tight text-white lg:text-3xl">
-            {PROMPTS[order[promptPos]]}
+            {prompt}
           </p>
           <button
             onClick={() => setPanelOpen((o) => !o)}
@@ -181,12 +197,31 @@ export default function TappleGame({ onExit }: GameProps) {
                 Category prompt
               </span>
               <span className="text-xs text-slate-400">
-                #{promptPos + 1} of {order.length}
+                {isCustomPrompt ? 'Custom category' : 'Random pick'}
               </span>
             </div>
-            <p className="text-lg font-semibold leading-snug text-white">
-              {PROMPTS[order[promptPos]]}
-            </p>
+            <p className="text-lg font-semibold leading-snug text-white">{prompt}</p>
+            <form onSubmit={addCustomPrompt} className="mt-3 flex gap-2">
+              <label htmlFor="custom-category" className="sr-only">
+                Custom category
+              </label>
+              <input
+                id="custom-category"
+                value={customPrompt}
+                onChange={(event) => setCustomPrompt(event.target.value)}
+                placeholder="Add a category"
+                required
+                pattern=".*\S.*"
+                className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-sky-300 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!customPrompt.trim()}
+                className="rounded-full bg-slate-700/70 px-3.5 py-2 text-sm transition hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Add
+              </button>
+            </form>
           </div>
           <button
             onClick={nextPrompt}
