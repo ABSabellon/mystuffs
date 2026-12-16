@@ -5,7 +5,7 @@ import { useCountdown } from '../../shared/useCountdown';
 import { LETTERS, PROMPTS } from './data';
 import Wheel from './Wheel';
 
-type Duration = 10 | 30 | 60;
+type Duration = 10 | 20 | 30 | 60;
 
 function shuffledPromptOrder(): number[] {
   const order = PROMPTS.map((_, i) => i);
@@ -62,7 +62,10 @@ export default function TappleGame({ onExit }: GameProps) {
   };
 
   const toggleTimer = () => {
-    if (timeUp) return;
+    if (timeUp) {
+      timer.restart(duration);
+      return;
+    }
     if (timer.running) timer.pause();
     else timer.start();
   };
@@ -110,7 +113,7 @@ export default function TappleGame({ onExit }: GameProps) {
   });
 
   const caption = timeUp
-    ? "Time's up!"
+    ? 'Tap to restart'
     : timer.running
       ? 'Tap to pause'
       : timer.remainingMs < duration * 1000
@@ -220,7 +223,7 @@ export default function TappleGame({ onExit }: GameProps) {
               🎲 Pick letter
             </button>
             <div className="flex rounded-full bg-slate-800 p-1">
-              {([10, 30, 60] as const).map((s) => (
+              {([10, 20, 30, 60] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => changeDuration(s)}
